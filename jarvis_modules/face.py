@@ -4,11 +4,19 @@ import numpy as np
 from PIL import Image
 import time
 
+from jarvis_modules.config import FACE_NAMES
+
+CASCADE_PATH = os.path.join(cv2.data.haarcascades, 'haarcascade_frontalface_default.xml')
+DATASET_DIR = 'dataset'
+MODEL_PATH = 'trainer.yml'
+CONFIDENCE_LIMIT = 85   # LBPH distance, lower means a closer match
+
 def save_face(face_id):
     cam = cv2.VideoCapture(0)
     cam.set(3, 640)
     cam.set(4, 480)
-    face_detector = cv2.CascadeClassifier('haarcascade_frontalface_default.xml')
+    face_detector = cv2.CascadeClassifier(CASCADE_PATH)
+    os.makedirs(DATASET_DIR, exist_ok=True)
     print("\n [INFO] Initializing face capture. Look at the camera and wait ...")
     time.sleep(2)
     count = 0
@@ -19,7 +27,7 @@ def save_face(face_id):
         for (x, y, w, h) in faces:
             cv2.rectangle(img, (x, y), (x + w, y + h), (255, 0, 0), 2)
             count += 1
-            cv2.imwrite(f"dataset/User.{face_id}.{count}.jpg", gray[y:y + h, x:x + w])
+            cv2.imwrite(f"{DATASET_DIR}/User.{face_id}.{count}.jpg", gray[y:y + h, x:x + w])
             cv2.imshow('image', img)
         k = cv2.waitKey(100) & 0xff
         if k == 27 or count >= 100:
@@ -29,9 +37,9 @@ def save_face(face_id):
     cv2.destroyAllWindows()
 
 def train():
-    path = './dataset'
+    path = DATASET_DIR
     recognizer = cv2.face.LBPHFaceRecognizer_create()
-    detector = cv2.CascadeClassifier('haarcascade_frontalface_default.xml')
+    detector = cv2.CascadeClassifier(CASCADE_PATH)
     def getImagesAndLabels(path):
         imagePaths = [os.path.join(path, f) for f in os.listdir(path)]
         faceSamples = []
@@ -48,16 +56,14 @@ def train():
     print("\n [INFO] Training faces. It will take a few seconds.")
     faces, ids = getImagesAndLabels(path)
     recognizer.train(faces, np.array(ids))
-    recognizer.write('./trainer.yml')
+    recognizer.write(MODEL_PATH)
     print(f"\n [INFO] {len(np.unique(ids))} faces trained. Exiting Program")
 
 def recog(q):
     recognizer = cv2.face.LBPHFaceRecognizer_create()
-    recognizer.read('./trainer.yml')
-    cascadePath = 'haarcascade_frontalface_default.xml'
-    faceCascade = cv2.CascadeClassifier(cascadePath)
+    recognizer.read(MODEL_PATH)
+    faceCascade = cv2.CascadeClassifier(CASCADE_PATH)
     font = cv2.FONT_HERSHEY_SIMPLEX
-    names = ['', 'User']
     cam = cv2.VideoCapture(0)
     cam.set(3, 640)
     cam.set(4, 480)
@@ -75,12 +81,12 @@ def recog(q):
         for (x, y, w, h) in faces:
             cv2.rectangle(img, (x, y), (x + w, y + h), (0, 255, 0), 2)
             id, confidence = recognizer.predict(gray[y:y + h, x:x + w])
-            if confidence < 85:
-                name = names[id] if id < len(names) else 'unknown'
-                conf_str = f"  {round(100 - confidence)}%"
+            conf_str = f"  {round(100 - confidence)}%"
+            if confidence < CONFIDENCE_LIMIT:
+                known = FACE_NAMES[id] if id < len(FACE_NAMES) else ''
+                name = known or f"user {id}"
             else:
                 name = 'unknown'
-                conf_str = f"  {round(100 - confidence)}%"
             q.put(name)
             cv2.putText(img, str(name), (x + 5, y - 5), font, 1, (255, 255, 255), 2)
             cv2.putText(img, str(conf_str), (x + 5, y + h - 5), font, 1, (255, 255, 0), 1)
