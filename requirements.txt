@@ -1,13 +1,25 @@
-pyjokes
+# Core
 requests
 beautifulsoup4
-speechrecognition
-mutagen
-ibm-watson
-opencv-python
-beeply
-pytube
-pafy
+lxml
+pyjokes
+geocoder
 numpy
 pillow
 pyautogui
+
+# Voice
+SpeechRecognition
+PyAudio
+
+# Face recognition (cv2.face is only in the contrib build)
+opencv-contrib-python
+
+# IBM Watson text-to-speech and assistant
+ibm-watson
+
+# YouTube playback (see Known issues in the README)
+pytube
+pafy
+mutagen
+beeply

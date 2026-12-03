@@ -1,0 +1,10 @@
+# Generated and personal data
+dataset/
+trainer.yml
+hello_world.wav
+song.mp3
+
+__pycache__/
+*.pyc
+.venv/
+venv/
